@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const s3 = new S3Client({
@@ -49,4 +49,25 @@ export async function getResumeSignedUrl(key: string, fileName?: string, forceDo
     ResponseContentDisposition: `${disposition}; filename="${safeName}"`,
   });
   return getSignedUrl(s3, command, { expiresIn: 3600 }); // 1 hour
+}
+
+// Reads an object's bytes directly, server-side - for files the app needs to work with
+// itself (e.g. filling in a document template), as opposed to handing a link to a browser.
+export async function downloadFile(key: string): Promise<Buffer> {
+  const result = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+  const chunks: Uint8Array[] = [];
+  // @ts-expect-error - Body is a Node Readable stream in this runtime, not the DOM one
+  for await (const chunk of result.Body) {
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+export async function fileExists(key: string): Promise<boolean> {
+  try {
+    await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
+    return true;
+  } catch {
+    return false;
+  }
 }

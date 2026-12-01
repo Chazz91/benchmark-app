@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import NavBar from '@/components/NavBar';
 import PageHeader from '@/components/PageHeader';
 import FileDropzone from '@/components/FileDropzone';
@@ -786,6 +786,61 @@ function FixBenchmarkFlagSection() {
   );
 }
 
+function CsaTemplateSection() {
+  const [exists, setExists] = useState<boolean | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const load = () => {
+    fetch('/api/admin/csa-template')
+      .then((r) => r.json())
+      .then((d) => setExists(!!d.exists));
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function handleUpload(file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    await fetch('/api/admin/csa-template', { method: 'POST', body: formData });
+    setUploading(false);
+    load();
+  }
+
+  return (
+    <div className="rounded-2xl border border-gold-400/50 bg-white p-4 shadow-sm">
+      <h2 className="text-sm font-semibold text-brand-900">CSA Template</h2>
+      <p className="mt-1 text-sm text-slate-500">
+        The master Consulting Services Agreement .docx that each consultant&apos;s CSA is
+        generated from. Kept in storage rather than in the codebase, since it&apos;s the
+        company&apos;s real legal document. Re-uploading replaces it for every future
+        generation - existing signed agreements already on file are unaffected.
+      </p>
+      <p className="mt-2 text-sm">
+        Status:{' '}
+        {exists === null ? 'Checking…' : exists ? (
+          <span className="font-medium text-green-700">Uploaded</span>
+        ) : (
+          <span className="font-medium text-red-700">Not uploaded yet</span>
+        )}
+      </p>
+      <label className="mt-3 inline-block cursor-pointer rounded-lg bg-gold-500 px-4 py-2 text-sm font-bold text-brand-900 hover:bg-gold-600">
+        {uploading ? 'Uploading…' : exists ? 'Replace Template' : 'Upload Template'}
+        <input
+          type="file"
+          accept=".docx"
+          className="hidden"
+          disabled={uploading}
+          onChange={(e) => handleUpload(e.target.files?.[0])}
+        />
+      </label>
+    </div>
+  );
+}
+
 export default function ImportPage() {
   return (
     <div>
@@ -799,6 +854,7 @@ export default function ImportPage() {
           <BackfillResumePdfSection />
           <ResyncResumeFormatSection />
           <FixBenchmarkFlagSection />
+          <CsaTemplateSection />
 
           <div>
             <p className="mb-3 text-sm text-slate-500">

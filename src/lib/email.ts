@@ -369,3 +369,27 @@ export async function sendPersonalizedConsultantEmails(
 
   return results;
 }
+
+// Emails a consultant their generated Consulting Services Agreement as a .docx attachment,
+// with instructions to sign and upload the signed copy back on their profile.
+export async function sendCsaForSignatureEmail(
+  to: string,
+  firstName: string,
+  documentBuffer: Buffer,
+  fileName: string
+) {
+  await send({
+    from: FROM,
+    to,
+    subject: 'Your Consulting Services Agreement - please sign and return',
+    html: `
+      <p>Hi ${firstName},</p>
+      <p>Attached is your Consulting Services Agreement with Benchmark Engineering. Please
+      review it, sign where indicated, and upload the signed copy back on your
+      <a href="${APP_URL}/my-profile">My Profile</a> page under Business Info.</p>
+      <p>If you run into any questions, reach out to Chase directly at (403) 373-0344 or
+      chase@benchmarkeng.ca.</p>
+    `,
+    attachments: [{ filename: fileName, content: documentBuffer }],
+  });
+}
