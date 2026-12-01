@@ -325,7 +325,8 @@ export async function sendPersonalizedConsultantEmails(
   subjectTemplate: string,
   bodyTemplate: string,
   senderName: string,
-  senderEmail: string
+  senderEmail: string,
+  ccEmails?: string[]
 ) {
   const results: { email: string; success: boolean; error?: string }[] = [];
 
@@ -348,7 +349,13 @@ export async function sendPersonalizedConsultantEmails(
     try {
       // Sent from the actual staff member's own @benchmarkeng.ca address (not the generic
       // FROM) so a reply goes straight to them and looks like a real person reached out.
-      await send({ from: `${senderName} <${senderEmail}>`, to: recipient.email, subject, html });
+      await send({
+        from: `${senderName} <${senderEmail}>`,
+        to: recipient.email,
+        cc: ccEmails && ccEmails.length > 0 ? ccEmails : undefined,
+        subject,
+        html,
+      });
       results.push({ email: recipient.email, success: true });
     } catch (err) {
       // One bad address shouldn't block everyone else in the group from getting theirs.
