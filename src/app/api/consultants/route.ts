@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-// GET /api/consultants?q=search&status=ACTIVE&keywordIds=id1,id2&matchMode=all|any
+// GET /api/consultants?q=search&status=ACTIVE&keywordIds=id1,id2&matchMode=all|any&clientId=xyz&workingStatus=WORKING
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role === 'CONSULTANT') {
@@ -14,6 +14,8 @@ export async function GET(request: Request) {
   const q = searchParams.get('q') || undefined;
   const status = searchParams.get('status') || undefined;
   const discipline = searchParams.get('discipline') || undefined;
+  const clientId = searchParams.get('clientId') || undefined;
+  const workingStatus = searchParams.get('workingStatus') || undefined;
   const keywordIdsParam = searchParams.get('keywordIds');
   const matchMode = searchParams.get('matchMode') === 'all' ? 'all' : 'any';
   const sortBy = searchParams.get('sortBy') || 'name';
@@ -23,6 +25,8 @@ export async function GET(request: Request) {
   const where: any = {
     ...(status ? { status } : {}),
     ...(discipline ? { discipline } : {}),
+    ...(clientId ? { currentClientId: clientId } : {}),
+    ...(workingStatus ? { workingStatus } : {}),
     ...(q
       ? {
           OR: [
