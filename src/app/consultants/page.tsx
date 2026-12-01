@@ -567,6 +567,23 @@ function ComposeModal({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ sentCount: number; failed: string[]; skipped: string[] } | null>(null);
+  const [staff, setStaff] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [ccIds, setCcIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    fetch('/api/admin/staff')
+      .then((r) => r.json())
+      .then((d) => setStaff(d.staff || []));
+  }, []);
+
+  function toggleCc(id: string) {
+    setCcIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   async function handleSend() {
     if (!subject.trim() || !message.trim()) {
@@ -583,6 +600,7 @@ function ComposeModal({
         consultantIds: consultants.map((c) => c.id),
         subject,
         message,
+        ccEmails: staff.filter((s) => ccIds.has(s.id)).map((s) => s.email),
       }),
     });
     const data = await res.json();
@@ -651,6 +669,27 @@ function ComposeModal({
                   placeholder="Hi {name}, just checking in to see how things are going..."
                 />
               </div>
+              {staff.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs text-slate-500">CC (optional)</label>
+                  <div className="flex flex-wrap gap-3">
+                    {staff.map((s) => (
+                      <label key={s.id} className="flex items-center gap-1.5 text-sm text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={ccIds.has(s.id)}
+                          onChange={() => toggleCc(s.id)}
+                        />
+                        {s.name}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-400">
+                    Whoever's checked gets a copy of every one of these emails, and will see the
+                    recipient's address on each.
+                  </p>
+                </div>
+              )}
               {error && <p className="text-sm text-red-600">{error}</p>}
               <div className="flex gap-2">
                 <button
