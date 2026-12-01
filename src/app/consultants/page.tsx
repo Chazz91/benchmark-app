@@ -50,6 +50,9 @@ export default function ConsultantsPage() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [discipline, setDiscipline] = useState('');
+  const [clientId, setClientId] = useState('');
+  const [workingStatus, setWorkingStatus] = useState('');
+  const [clients, setClients] = useState<{ id: string; name: string }[]>([]);
   const [sortBy, setSortBy] = useState<'name' | 'newest' | 'updated'>('name');
   const [consultants, setConsultants] = useState<Consultant[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,12 +67,21 @@ export default function ConsultantsPage() {
       .then((d) => setKeywords(d.keywords || []));
   }, []);
 
+  // Load the client company list once, for the "which company" filter
+  useEffect(() => {
+    fetch('/api/admin/clients')
+      .then((r) => r.json())
+      .then((d) => setClients(d.clients || []));
+  }, []);
+
   const runSearch = useCallback(() => {
     setLoading(true);
     const params = new URLSearchParams();
     if (query) params.set('q', query);
     if (status) params.set('status', status);
     if (discipline) params.set('discipline', discipline);
+    if (clientId) params.set('clientId', clientId);
+    if (workingStatus) params.set('workingStatus', workingStatus);
     if (selected.size > 0) params.set('keywordIds', Array.from(selected).join(','));
     params.set('matchMode', matchMode);
     params.set('sortBy', sortBy);
@@ -78,7 +90,7 @@ export default function ConsultantsPage() {
       .then((r) => r.json())
       .then((d) => setConsultants(d.consultants || []))
       .finally(() => setLoading(false));
-  }, [query, status, discipline, selected, matchMode, sortBy]);
+  }, [query, status, discipline, clientId, workingStatus, selected, matchMode, sortBy]);
 
   useEffect(() => {
     runSearch();
@@ -89,7 +101,7 @@ export default function ConsultantsPage() {
     const t = setTimeout(runSearch, 300); // debounce toggles/search
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, matchMode, status, discipline, sortBy]);
+  }, [selected, matchMode, status, discipline, clientId, workingStatus, sortBy]);
 
   function toggleKeyword(id: string) {
     setSelected((prev) => {
@@ -262,6 +274,27 @@ export default function ConsultantsPage() {
               <option value="COMPLETIONS">Completions</option>
               <option value="LEASE_CONSTRUCTION">Lease Construction</option>
               <option value="ALL">All / Multiple</option>
+            </select>
+            <select
+              value={workingStatus}
+              onChange={(e) => setWorkingStatus(e.target.value)}
+              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+            >
+              <option value="">Working or Available</option>
+              <option value="WORKING">Working</option>
+              <option value="AVAILABLE">Available</option>
+            </select>
+            <select
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+            >
+              <option value="">All companies</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
             </select>
             <select
               value={sortBy}

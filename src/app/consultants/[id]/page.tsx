@@ -22,7 +22,7 @@ interface ConsultantDetail {
   officeBased: boolean;
   status: string;
   workingStatus: string;
-  currentClient: { name: string } | null;
+  currentClient: { id: string; name: string } | null;
   currentRig: string | null;
   location: string | null;
   yearsExperience: number | null;
@@ -97,6 +97,10 @@ export default function ConsultantDetailPage() {
   const [editOfficeBased, setEditOfficeBased] = useState(false);
   const [editFirstName, setEditFirstName] = useState('');
   const [editLastName, setEditLastName] = useState('');
+  const [editWorkingStatus, setEditWorkingStatus] = useState('AVAILABLE');
+  const [editCurrentClientId, setEditCurrentClientId] = useState('');
+  const [editCurrentRig, setEditCurrentRig] = useState('');
+  const [clients, setClients] = useState<{ id: string; name: string }[]>([]);
   const [savingContact, setSavingContact] = useState(false);
   const [sendingReminder, setSendingReminder] = useState(false);
   const [reminderSent, setReminderSent] = useState(false);
@@ -138,6 +142,12 @@ export default function ConsultantDetailPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    fetch('/api/admin/clients')
+      .then((r) => r.json())
+      .then((d) => setClients(d.clients || []));
+  }, []);
 
   useEffect(() => {
     fetch('/api/admin/ticket-types')
@@ -201,6 +211,9 @@ export default function ConsultantDetailPage() {
     setEditTitle(consultant?.title || '');
     setEditDiscipline(consultant?.discipline || 'ALL');
     setEditOfficeBased(consultant?.officeBased || false);
+    setEditWorkingStatus(consultant?.workingStatus || 'AVAILABLE');
+    setEditCurrentClientId(consultant?.currentClient?.id || '');
+    setEditCurrentRig(consultant?.currentRig || '');
     setEditingContact(true);
   }
 
@@ -210,6 +223,9 @@ export default function ConsultantDetailPage() {
       return;
     }
     setSavingContact(true);
+    // Same rule as the consultant's own self-service toggle: going back to Available always
+    // clears whatever client/rig was on file, rather than leaving stale data behind.
+    const isWorking = editWorkingStatus === 'WORKING';
     await fetch(`/api/consultants/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -224,6 +240,9 @@ export default function ConsultantDetailPage() {
         title: editTitle || null,
         discipline: editDiscipline,
         officeBased: editOfficeBased,
+        workingStatus: editWorkingStatus,
+        currentClientId: isWorking ? editCurrentClientId || null : null,
+        currentRig: isWorking ? editCurrentRig || null : null,
       }),
     });
     setSavingContact(false);
@@ -740,6 +759,47 @@ export default function ConsultantDetailPage() {
                     className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
                   />
                 </div>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Working Status</label>
+                  <select
+                    value={editWorkingStatus}
+                    onChange={(e) => setEditWorkingStatus(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  >
+                    <option value="AVAILABLE">Available</option>
+                    <option value="WORKING">Working</option>
+                  </select>
+                </div>
+                {editWorkingStatus === 'WORKING' && (
+                  <>
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-400">Current Client</label>
+                      <select
+                        value={editCurrentClientId}
+                        onChange={(e) => setEditCurrentClientId(e.target.value)}
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                      >
+                        <option value="">Select a client…</option>
+                        {clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-400">Current Rig</label>
+                      <input
+                        value={editCurrentRig}
+                        onChange={(e) => setEditCurrentRig(e.target.value)}
+                        placeholder="e.g. Rig 42"
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                      />
+                    </div>
+                  </>
+                )}
               </div>
               <label className="flex items-center gap-2 text-xs text-slate-600">
                 <input
