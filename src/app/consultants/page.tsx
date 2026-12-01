@@ -245,13 +245,13 @@ export default function ConsultantsPage() {
         {/* Results */}
         <section className="flex-1 lg:flex lg:gap-4">
         <div className="flex-1">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+          <div className="mb-4 flex flex-wrap gap-3">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && runSearch()}
               placeholder="Search name, title, location…"
-              className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
+              className="min-w-[200px] flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none"
             />
             <select
               value={status}
