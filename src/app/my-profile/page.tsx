@@ -39,6 +39,9 @@ interface ConsultantProfile {
   bio: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
+  companyName: string | null;
+  gstNumber: string | null;
+  companyAddress: string | null;
   workingStatus: 'AVAILABLE' | 'WORKING';
   currentClientId: string | null;
   currentRig: string | null;
@@ -62,6 +65,9 @@ export default function MyProfilePage() {
   const [bio, setBio] = useState('');
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [gstNumber, setGstNumber] = useState('');
+  const [companyAddress, setCompanyAddress] = useState('');
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -89,6 +95,9 @@ export default function MyProfilePage() {
         setBio(c?.bio || '');
         setEmergencyContactName(c?.emergencyContactName || '');
         setEmergencyContactPhone(c?.emergencyContactPhone || '');
+        setCompanyName(c?.companyName || '');
+        setGstNumber(c?.gstNumber || '');
+        setCompanyAddress(c?.companyAddress || '');
       });
   }, []);
 
@@ -112,6 +121,9 @@ export default function MyProfilePage() {
         bio,
         emergencyContactName,
         emergencyContactPhone,
+        companyName,
+        gstNumber,
+        companyAddress,
       }),
     });
     setSaving(false);
@@ -316,6 +328,42 @@ export default function MyProfilePage() {
               <input
                 value={emergencyContactPhone}
                 onChange={(e) => setEmergencyContactPhone(e.target.value)}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Business info - for Consulting Services Agreements, only ever visible to you and admins */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h2 className="mb-1 text-sm font-semibold text-slate-800">Business Info</h2>
+          <p className="mb-3 text-xs text-slate-500">
+            Your incorporated business, used for Consulting Services Agreements. Only you and
+            Benchmark admins can see this.
+          </p>
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs text-slate-500">Company Name</label>
+              <input
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-slate-500">GST Number</label>
+              <input
+                value={gstNumber}
+                onChange={(e) => setGstNumber(e.target.value)}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-slate-500">Company Address</label>
+              <textarea
+                value={companyAddress}
+                onChange={(e) => setCompanyAddress(e.target.value)}
+                rows={2}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
               />
             </div>

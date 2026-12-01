@@ -14,6 +14,9 @@ const FIELD_LABELS: Record<string, string> = {
   bio: 'Bio',
   emergencyContactName: 'Emergency Contact Name',
   emergencyContactPhone: 'Emergency Contact Phone',
+  companyName: 'Company Name',
+  gstNumber: 'GST Number',
+  companyAddress: 'Company Address',
 };
 
 export async function GET() {
@@ -76,6 +79,9 @@ export async function POST(request: Request) {
     bio,
     emergencyContactName,
     emergencyContactPhone,
+    companyName,
+    gstNumber,
+    companyAddress,
   } = body;
 
   const consultant = await prisma.consultant.findUnique({ where: { userId: session.user.id } });
@@ -99,6 +105,9 @@ export async function POST(request: Request) {
   if (bio !== undefined) data.bio = bio || null;
   if (emergencyContactName !== undefined) data.emergencyContactName = emergencyContactName || null;
   if (emergencyContactPhone !== undefined) data.emergencyContactPhone = emergencyContactPhone || null;
+  if (companyName !== undefined) data.companyName = companyName || null;
+  if (gstNumber !== undefined) data.gstNumber = gstNumber || null;
+  if (companyAddress !== undefined) data.companyAddress = companyAddress || null;
 
   const updated = await prisma.consultant.update({
     where: { id: consultant.id },

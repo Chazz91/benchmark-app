@@ -68,6 +68,16 @@ export async function GET(request: Request) {
     take: 100,
   });
 
+  // GST #/company name/address are CSA business info restricted to ADMIN only (see
+  // /api/consultants/[id] for the same rule) - strip them out of the list response too.
+  if (session.user.role !== 'ADMIN') {
+    for (const c of consultants) {
+      delete (c as any).companyName;
+      delete (c as any).gstNumber;
+      delete (c as any).companyAddress;
+    }
+  }
+
   return NextResponse.json({ consultants });
 }
 

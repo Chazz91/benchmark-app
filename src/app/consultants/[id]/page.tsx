@@ -17,6 +17,9 @@ interface ConsultantDetail {
   phone: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
+  companyName?: string | null;
+  gstNumber?: string | null;
+  companyAddress?: string | null;
   discipline: string;
   title: string | null;
   officeBased: boolean;
@@ -101,6 +104,11 @@ export default function ConsultantDetailPage() {
   const [editCurrentClientId, setEditCurrentClientId] = useState('');
   const [editCurrentRig, setEditCurrentRig] = useState('');
   const [clients, setClients] = useState<{ id: string; name: string }[]>([]);
+  const [editingCsa, setEditingCsa] = useState(false);
+  const [editCompanyName, setEditCompanyName] = useState('');
+  const [editGstNumber, setEditGstNumber] = useState('');
+  const [editCompanyAddress, setEditCompanyAddress] = useState('');
+  const [savingCsa, setSavingCsa] = useState(false);
   const [savingContact, setSavingContact] = useState(false);
   const [sendingReminder, setSendingReminder] = useState(false);
   const [reminderSent, setReminderSent] = useState(false);
@@ -247,6 +255,29 @@ export default function ConsultantDetailPage() {
     });
     setSavingContact(false);
     setEditingContact(false);
+    load();
+  }
+
+  function startEditingCsa() {
+    setEditCompanyName(consultant?.companyName || '');
+    setEditGstNumber(consultant?.gstNumber || '');
+    setEditCompanyAddress(consultant?.companyAddress || '');
+    setEditingCsa(true);
+  }
+
+  async function handleSaveCsa() {
+    setSavingCsa(true);
+    await fetch(`/api/consultants/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName: editCompanyName || null,
+        gstNumber: editGstNumber || null,
+        companyAddress: editCompanyAddress || null,
+      }),
+    });
+    setSavingCsa(false);
+    setEditingCsa(false);
     load();
   }
 
@@ -895,6 +926,86 @@ export default function ConsultantDetailPage() {
             </div>
           )}
         </div>
+
+        {session?.user?.role === 'ADMIN' && (
+          <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-800">Business Info (CSA)</h2>
+              {!editingCsa && (
+                <button
+                  onClick={startEditingCsa}
+                  className="rounded-md bg-gold-500 px-2.5 py-1 text-xs font-bold text-brand-900 hover:bg-gold-600"
+                >
+                  Edit
+                </button>
+              )}
+            </div>
+            <p className="mb-3 text-xs text-slate-400">
+              The consultant's own incorporated business - visible only to Admins and to the
+              consultant themselves.
+            </p>
+
+            {editingCsa ? (
+              <div className="space-y-2">
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Company Name</label>
+                  <input
+                    value={editCompanyName}
+                    onChange={(e) => setEditCompanyName(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">GST Number</label>
+                  <input
+                    value={editGstNumber}
+                    onChange={(e) => setEditGstNumber(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Company Address</label>
+                  <textarea
+                    value={editCompanyAddress}
+                    onChange={(e) => setEditCompanyAddress(e.target.value)}
+                    rows={2}
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleSaveCsa}
+                    disabled={savingCsa}
+                    className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+                  >
+                    {savingCsa ? 'Saving…' : 'Save'}
+                  </button>
+                  <button
+                    onClick={() => setEditingCsa(false)}
+                    className="rounded-md bg-slate-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-400">Company Name</p>
+                  <p className="truncate text-slate-700">{consultant.companyName || 'Not on file'}</p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-400">GST Number</p>
+                  <p className="truncate text-slate-700">{consultant.gstNumber || 'Not on file'}</p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-400">Company Address</p>
+                  <p className="whitespace-pre-line text-slate-700">{consultant.companyAddress || 'Not on file'}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4">
           <div className="mb-2 flex items-center justify-between">
