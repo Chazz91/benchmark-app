@@ -68,6 +68,15 @@ export default function MyProfilePage() {
   const [companyName, setCompanyName] = useState('');
   const [gstNumber, setGstNumber] = useState('');
   const [companyAddress, setCompanyAddress] = useState('');
+  const [agreements, setAgreements] = useState<
+    {
+      id: string;
+      contractStart: string;
+      contractEnd: string;
+      signedUploadedAt: string | null;
+    }[]
+  >([]);
+  const [uploadingSignedId, setUploadingSignedId] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -100,6 +109,26 @@ export default function MyProfilePage() {
         setCompanyAddress(c?.companyAddress || '');
       });
   }, []);
+
+  const loadAgreements = useCallback(() => {
+    fetch('/api/my/agreements')
+      .then((r) => r.json())
+      .then((d) => setAgreements(d.agreements || []));
+  }, []);
+
+  useEffect(() => {
+    loadAgreements();
+  }, [loadAgreements]);
+
+  async function handleUploadSignedAgreement(agreementId: string, file: File | undefined) {
+    if (!file) return;
+    setUploadingSignedId(agreementId);
+    const formData = new FormData();
+    formData.append('file', file);
+    await fetch(`/api/agreements/${agreementId}/signed`, { method: 'POST', body: formData });
+    setUploadingSignedId(null);
+    loadAgreements();
+  }
 
   useEffect(() => {
     load();
@@ -368,6 +397,45 @@ export default function MyProfilePage() {
               />
             </div>
           </div>
+
+          {agreements.length > 0 && (
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Consulting Services Agreements
+              </p>
+              <ul className="space-y-2 text-sm">
+                {agreements.map((a) => (
+                  <li key={a.id} className="rounded-lg border border-slate-200 p-3">
+                    <p className="text-slate-700">
+                      {new Date(a.contractStart).toLocaleDateString('en-CA')} –{' '}
+                      {new Date(a.contractEnd).toLocaleDateString('en-CA')}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-3">
+                      <a
+                        href={`/api/agreements/${a.id}/document`}
+                        className="text-xs font-medium text-brand-700 hover:underline"
+                      >
+                        Save to sign
+                      </a>
+                      {a.signedUploadedAt ? (
+                        <span className="text-xs text-slate-500">Signed copy uploaded</span>
+                      ) : (
+                        <label className="cursor-pointer text-xs font-medium text-brand-700 hover:underline">
+                          {uploadingSignedId === a.id ? 'Uploading…' : 'Upload signed copy'}
+                          <input
+                            type="file"
+                            className="hidden"
+                            disabled={uploadingSignedId === a.id}
+                            onChange={(e) => handleUploadSignedAgreement(a.id, e.target.files?.[0])}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Bio */}

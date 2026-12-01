@@ -33,6 +33,7 @@ model User {
   applicationsReviewed Application[]  @relation("ApplicationReviewedBy")
   evaluations        Evaluation[]
   evaluationLinksCreated EvaluationLink[]
+  agreementsCreated   ConsultantAgreement[]
   teamMessages       TeamMessage[]
   activityLogs       ActivityLog[]
   twoFactorCodes     TwoFactorCode[]
@@ -221,6 +222,7 @@ model Consultant {
   resumes          Resume[]
   tickets          Ticket[]
   evaluations      Evaluation[]
+  agreements       ConsultantAgreement[]
 
   @@index([status])
   @@index([lastName, firstName])
@@ -395,6 +397,36 @@ model EvaluationLink {
   createdBy    User       @relation(fields: [createdById], references: [id])
   createdById  String
   createdAt    DateTime   @default(now())
+}
+
+// A generated Consulting Services Agreement for one consultant - the unsigned copy the app
+// fills from their on-file business info (see Consultant.companyName/gstNumber/companyAddress)
+// plus the dates entered at generation time, and later the signed copy once they upload it
+// back. Same visibility rule as that business info itself: ADMIN and the consultant
+// themselves only, enforced in the API routes.
+model ConsultantAgreement {
+  id             String     @id @default(cuid())
+  consultant     Consultant @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  consultantId   String
+
+  effectiveDate  DateTime
+  contractStart  DateTime
+  contractEnd    DateTime
+
+  // the generated, unsigned .docx
+  documentUrl    String
+  documentFileName String
+
+  // set once the signed copy comes back, from either the consultant or an admin on their behalf
+  signedDocumentUrl String?
+  signedFileName    String?
+  signedUploadedAt  DateTime?
+
+  emailedAt      DateTime?
+
+  createdBy      User       @relation(fields: [createdById], references: [id])
+  createdById    String
+  createdAt      DateTime   @default(now())
 }
 
 // ---------- Internal team chat (staff only, not visible to consultants) ----------

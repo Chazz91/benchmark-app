@@ -109,6 +109,22 @@ export default function ConsultantDetailPage() {
   const [editGstNumber, setEditGstNumber] = useState('');
   const [editCompanyAddress, setEditCompanyAddress] = useState('');
   const [savingCsa, setSavingCsa] = useState(false);
+  const [agreements, setAgreements] = useState<
+    {
+      id: string;
+      effectiveDate: string;
+      contractStart: string;
+      contractEnd: string;
+      emailedAt: string | null;
+      signedUploadedAt: string | null;
+    }[]
+  >([]);
+  const [newEffectiveDate, setNewEffectiveDate] = useState('');
+  const [newContractStart, setNewContractStart] = useState('');
+  const [newContractEnd, setNewContractEnd] = useState('');
+  const [generatingCsa, setGeneratingCsa] = useState(false);
+  const [csaMessage, setCsaMessage] = useState('');
+  const [uploadingSignedId, setUploadingSignedId] = useState<string | null>(null);
   const [savingContact, setSavingContact] = useState(false);
   const [sendingReminder, setSendingReminder] = useState(false);
   const [reminderSent, setReminderSent] = useState(false);
@@ -162,6 +178,16 @@ export default function ConsultantDetailPage() {
       .then((r) => r.json())
       .then((d) => setAllTicketTypes(d.ticketTypes || []));
   }, []);
+
+  const loadAgreements = useCallback(() => {
+    fetch(`/api/consultants/${id}/agreements`)
+      .then((r) => r.json())
+      .then((d) => setAgreements(d.agreements || []));
+  }, [id]);
+
+  useEffect(() => {
+    if (session?.user?.role === 'ADMIN') loadAgreements();
+  }, [session?.user?.role, loadAgreements]);
 
   async function handleStatusChange(newStatus: string) {
     setStatusSaving(true);
@@ -279,6 +305,45 @@ export default function ConsultantDetailPage() {
     setSavingCsa(false);
     setEditingCsa(false);
     load();
+  }
+
+  async function handleGenerateCsa() {
+    if (!newEffectiveDate || !newContractStart || !newContractEnd) {
+      alert('Please fill in the effective date and contract start/end dates.');
+      return;
+    }
+    setGeneratingCsa(true);
+    setCsaMessage('');
+    const res = await fetch(`/api/consultants/${id}/agreements`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        effectiveDate: newEffectiveDate,
+        contractStart: newContractStart,
+        contractEnd: newContractEnd,
+      }),
+    });
+    const data = await res.json();
+    setGeneratingCsa(false);
+    if (!res.ok) {
+      setCsaMessage(data.error || 'Failed to generate CSA');
+      return;
+    }
+    setCsaMessage(data.emailed ? 'Generated and emailed to the consultant.' : `Generated, but not emailed: ${data.emailError}`);
+    setNewEffectiveDate('');
+    setNewContractStart('');
+    setNewContractEnd('');
+    loadAgreements();
+  }
+
+  async function handleUploadSigned(agreementId: string, file: File | undefined) {
+    if (!file) return;
+    setUploadingSignedId(agreementId);
+    const formData = new FormData();
+    formData.append('file', file);
+    await fetch(`/api/agreements/${agreementId}/signed`, { method: 'POST', body: formData });
+    setUploadingSignedId(null);
+    loadAgreements();
   }
 
   async function handleSendReminder() {
@@ -1004,6 +1069,93 @@ export default function ConsultantDetailPage() {
                 </div>
               </div>
             )}
+
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Generate a Consulting Services Agreement
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Effective Date</label>
+                  <input
+                    type="date"
+                    value={newEffectiveDate}
+                    onChange={(e) => setNewEffectiveDate(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Contract Start</label>
+                  <input
+                    type="date"
+                    value={newContractStart}
+                    onChange={(e) => setNewContractStart(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Contract End</label>
+                  <input
+                    type="date"
+                    value={newContractEnd}
+                    onChange={(e) => setNewContractEnd(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  />
+                </div>
+              </div>
+              <button
+                onClick={handleGenerateCsa}
+                disabled={generatingCsa}
+                className="mt-2 rounded-lg bg-brand-800 px-4 py-1.5 text-sm font-bold text-white hover:bg-brand-900 disabled:opacity-50"
+              >
+                {generatingCsa ? 'Generating…' : 'Generate & Email CSA'}
+              </button>
+              {csaMessage && <p className="mt-2 text-xs text-slate-500">{csaMessage}</p>}
+
+              {agreements.length > 0 && (
+                <ul className="mt-4 space-y-2 text-sm">
+                  {agreements.map((a) => (
+                    <li key={a.id} className="rounded-lg border border-slate-200 p-3">
+                      <p className="text-slate-700">
+                        {new Date(a.contractStart).toLocaleDateString('en-CA')} –{' '}
+                        {new Date(a.contractEnd).toLocaleDateString('en-CA')}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {a.emailedAt ? 'Emailed to consultant' : 'Not emailed'}
+                        {' · '}
+                        {a.signedUploadedAt ? 'Signed copy on file' : 'Awaiting signed copy'}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-3">
+                        <a
+                          href={`/api/agreements/${a.id}/document`}
+                          className="text-xs font-medium text-brand-700 hover:underline"
+                        >
+                          Save unsigned copy
+                        </a>
+                        {a.signedUploadedAt ? (
+                          <a
+                            href={`/api/agreements/${a.id}/document?type=signed`}
+                            className="text-xs font-medium text-brand-700 hover:underline"
+                          >
+                            Save signed copy
+                          </a>
+                        ) : (
+                          <label className="text-xs font-medium text-brand-700 hover:underline cursor-pointer">
+                            {uploadingSignedId === a.id ? 'Uploading…' : 'Upload signed copy'}
+                            <input
+                              type="file"
+                              className="hidden"
+                              disabled={uploadingSignedId === a.id}
+                              onChange={(e) => handleUploadSigned(a.id, e.target.files?.[0])}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         )}
 
