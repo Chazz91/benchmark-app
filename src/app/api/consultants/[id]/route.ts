@@ -3,6 +3,11 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
+// GST #/company name/address are CSA business info - sensitive enough that only ADMIN (not
+// Recruiter/Viewer) can see or change them here, same restriction as on the consultant's own
+// self-service side.
+const CSA_FIELDS = ['companyName', 'gstNumber', 'companyAddress'] as const;
+
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role === 'CONSULTANT') {
@@ -21,6 +26,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   });
 
   if (!consultant) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+  if (session.user.role !== 'ADMIN') {
+    for (const field of CSA_FIELDS) delete (consultant as any)[field];
+  }
+
   return NextResponse.json({ consultant });
 }
 
@@ -31,6 +41,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 
   const body = await req.json();
+
+  if (session.user.role !== 'ADMIN') {
+    for (const field of CSA_FIELDS) delete body[field];
+  }
+
   const consultant = await prisma.consultant.update({
     where: { id: params.id },
     data: body,
