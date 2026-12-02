@@ -11,3 +11,4 @@ patch*.sh
 
 .vercel
 .env*
+tsconfig.tsbuildinfo
