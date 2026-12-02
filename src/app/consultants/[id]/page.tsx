@@ -125,6 +125,7 @@ export default function ConsultantDetailPage() {
   const [generatingCsa, setGeneratingCsa] = useState(false);
   const [csaMessage, setCsaMessage] = useState('');
   const [uploadingSignedId, setUploadingSignedId] = useState<string | null>(null);
+  const [deletingAgreementId, setDeletingAgreementId] = useState<string | null>(null);
   const [savingContact, setSavingContact] = useState(false);
   const [sendingReminder, setSendingReminder] = useState(false);
   const [reminderSent, setReminderSent] = useState(false);
@@ -343,6 +344,14 @@ export default function ConsultantDetailPage() {
     formData.append('file', file);
     await fetch(`/api/agreements/${agreementId}/signed`, { method: 'POST', body: formData });
     setUploadingSignedId(null);
+    loadAgreements();
+  }
+
+  async function handleDeleteAgreement(agreementId: string) {
+    if (!confirm('Delete this CSA? This cannot be undone.')) return;
+    setDeletingAgreementId(agreementId);
+    await fetch(`/api/agreements/${agreementId}`, { method: 'DELETE' });
+    setDeletingAgreementId(null);
     loadAgreements();
   }
 
@@ -1150,6 +1159,13 @@ export default function ConsultantDetailPage() {
                             />
                           </label>
                         )}
+                        <button
+                          onClick={() => handleDeleteAgreement(a.id)}
+                          disabled={deletingAgreementId === a.id}
+                          className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
+                        >
+                          {deletingAgreementId === a.id ? 'Deleting…' : 'Delete'}
+                        </button>
                       </div>
                     </li>
                   ))}
