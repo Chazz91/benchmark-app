@@ -51,7 +51,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       action: 'UPDATED_TICKET',
       entityType: 'Ticket',
       entityId: updated.id,
-      metadata: { issueDate, expiryDate: resolvedExpiryDate },
+      metadata: { issueDate, expiryDate: resolvedExpiryDate ? resolvedExpiryDate.toISOString() : null },
     },
   });
 

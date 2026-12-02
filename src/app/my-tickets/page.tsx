@@ -5,6 +5,7 @@ import NavBar from '@/components/NavBar';
 import PageHeader from '@/components/PageHeader';
 import FileDropzone from '@/components/FileDropzone';
 import clsx from 'clsx';
+import { compressImageFile } from '@/lib/compressImageFile';
 
 interface TicketType {
   id: string;
@@ -106,7 +107,7 @@ export default function MyTicketsPage() {
     formData.append('issueDate', issueDate);
     formData.append('noExpiry', noExpiry ? 'true' : 'false');
     if (!noExpiry) formData.append('expiryDate', expiryDate);
-    if (file) formData.append('file', file);
+    if (file) formData.append('file', await compressImageFile(file));
 
     await fetch('/api/my/tickets', { method: 'POST', body: formData });
     setSaving(false);
@@ -129,7 +130,7 @@ export default function MyTicketsPage() {
     for (let i = 0; i < scanFiles.length; i++) {
       setScanProgress(`Reading photo ${i + 1} of ${scanFiles.length}…`);
       const formData = new FormData();
-      formData.append('file', scanFiles[i]);
+      formData.append('file', await compressImageFile(scanFiles[i]));
 
       try {
         const res = await fetch('/api/my/tickets/parse-document', { method: 'POST', body: formData });
