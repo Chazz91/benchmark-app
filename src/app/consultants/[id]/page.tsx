@@ -8,6 +8,7 @@ import NavBar from '@/components/NavBar';
 import PageHeader from '@/components/PageHeader';
 import FileDropzone from '@/components/FileDropzone';
 import { opensInlineInBrowser } from '@/lib/fileDisplay';
+import { compressImageFile } from '@/lib/compressImageFile';
 
 interface ConsultantDetail {
   id: string;
@@ -520,7 +521,9 @@ export default function ConsultantDetailPage() {
     setTicketUploading(true);
     setTicketUploadResults(null);
     const formData = new FormData();
-    ticketUploadFiles.forEach((f) => formData.append('files', f));
+    for (const f of ticketUploadFiles) {
+      formData.append('files', await compressImageFile(f));
+    }
 
     try {
       const res = await fetch(`/api/consultants/${id}/tickets/upload`, { method: 'POST', body: formData });
@@ -596,7 +599,7 @@ export default function ConsultantDetailPage() {
     formData.append('issueDate', newIssueDate);
     formData.append('noExpiry', newNoExpiry ? 'true' : 'false');
     if (!newNoExpiry) formData.append('expiryDate', newExpiryDate);
-    if (newTicketFile) formData.append('file', newTicketFile);
+    if (newTicketFile) formData.append('file', await compressImageFile(newTicketFile));
 
     const res = await fetch(`/api/consultants/${id}/tickets`, { method: 'POST', body: formData });
     setAddingTicket(false);
