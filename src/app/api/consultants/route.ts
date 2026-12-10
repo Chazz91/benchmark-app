@@ -19,6 +19,8 @@ export async function GET(request: Request) {
   const keywordIdsParam = searchParams.get('keywordIds');
   const matchMode = searchParams.get('matchMode') === 'all' ? 'all' : 'any';
   const sortBy = searchParams.get('sortBy') || 'name';
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  const pageSize = 100;
 
   const keywordIds = keywordIdsParam ? keywordIdsParam.split(',').filter(Boolean) : [];
 
@@ -58,15 +60,19 @@ export async function GET(request: Request) {
         ? { updatedAt: 'desc' }
         : [{ lastName: 'asc' }, { firstName: 'asc' }];
 
-  const consultants = await prisma.consultant.findMany({
-    where,
-    include: {
-      keywords: { include: { keyword: true } },
-      currentClient: true,
-    },
-    orderBy,
-    take: 100,
-  });
+  const [consultants, total] = await Promise.all([
+    prisma.consultant.findMany({
+      where,
+      include: {
+        keywords: { include: { keyword: true } },
+        currentClient: true,
+      },
+      orderBy,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.consultant.count({ where }),
+  ]);
 
   // GST #/company name/address are CSA business info restricted to ADMIN only (see
   // /api/consultants/[id] for the same rule) - strip them out of the list response too.
@@ -78,7 +84,7 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ consultants });
+  return NextResponse.json({ consultants, total });
 }
 
 // POST /api/consultants - create a new consultant record
