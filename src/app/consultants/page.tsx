@@ -55,6 +55,9 @@ export default function ConsultantsPage() {
   const [clients, setClients] = useState<{ id: string; name: string }[]>([]);
   const [sortBy, setSortBy] = useState<'name' | 'newest' | 'updated'>('name');
   const [consultants, setConsultants] = useState<Consultant[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [composeOpen, setComposeOpen] = useState(false);
@@ -74,23 +77,47 @@ export default function ConsultantsPage() {
       .then((d) => setClients(d.clients || []));
   }, []);
 
+  const buildParams = useCallback(
+    (pageArg: number) => {
+      const params = new URLSearchParams();
+      if (query) params.set('q', query);
+      if (status) params.set('status', status);
+      if (discipline) params.set('discipline', discipline);
+      if (clientId) params.set('clientId', clientId);
+      if (workingStatus) params.set('workingStatus', workingStatus);
+      if (selected.size > 0) params.set('keywordIds', Array.from(selected).join(','));
+      params.set('matchMode', matchMode);
+      params.set('sortBy', sortBy);
+      params.set('page', String(pageArg));
+      return params;
+    },
+    [query, status, discipline, clientId, workingStatus, selected, matchMode, sortBy]
+  );
+
   const runSearch = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams();
-    if (query) params.set('q', query);
-    if (status) params.set('status', status);
-    if (discipline) params.set('discipline', discipline);
-    if (clientId) params.set('clientId', clientId);
-    if (workingStatus) params.set('workingStatus', workingStatus);
-    if (selected.size > 0) params.set('keywordIds', Array.from(selected).join(','));
-    params.set('matchMode', matchMode);
-    params.set('sortBy', sortBy);
+    const params = buildParams(1);
 
     fetch(`/api/consultants?${params.toString()}`)
       .then((r) => r.json())
-      .then((d) => setConsultants(d.consultants || []))
+      .then((d) => {
+        setConsultants(d.consultants || []);
+        setTotal(d.total ?? (d.consultants || []).length);
+        setPage(1);
+      })
       .finally(() => setLoading(false));
-  }, [query, status, discipline, clientId, workingStatus, selected, matchMode, sortBy]);
+  }, [buildParams]);
+
+  async function loadMore() {
+    setLoadingMore(true);
+    const nextPage = page + 1;
+    const params = buildParams(nextPage);
+    const res = await fetch(`/api/consultants?${params.toString()}`);
+    const d = await res.json();
+    setConsultants((prev) => [...prev, ...(d.consultants || [])]);
+    setPage(nextPage);
+    setLoadingMore(false);
+  }
 
   useEffect(() => {
     runSearch();
@@ -424,6 +451,18 @@ export default function ConsultantsPage() {
                 </div>
                 );
               })}
+
+              {consultants.length < total && (
+                <div className="pt-2 text-center">
+                  <button
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+                  >
+                    {loadingMore ? 'Loading…' : `Load More (${total - consultants.length} remaining)`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
